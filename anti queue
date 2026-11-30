@@ -1,0 +1,103 @@
+local SCRIPT_URL = ""
+local SCRIPT_FILE = ""
+local QUEUE_ON_TELEPORT = true
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+while not LocalPlayer do
+    Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+    LocalPlayer = Players.LocalPlayer
+end
+
+local VirtualUser = game:GetService("VirtualUser")
+
+LocalPlayer.Idled:Connect(function()
+    pcall(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new(0, 0))
+    end)
+end)
+
+print("[Anti-AFK] active")
+
+local function getQueue()
+    local env = (type(getgenv) == "function" and getgenv()) or _G
+
+    if type(env.queue_on_teleport) == "function" then
+        return env.queue_on_teleport
+    end
+
+    for _, name in ipairs({ "syn", "fluxus", "krnl", "Krnl", "sw", "scriptware" }) do
+        local lib = env[name]
+        if type(lib) == "table" and type(lib.queue_on_teleport) == "function" then
+            return lib.queue_on_teleport
+        end
+    end
+
+    return nil
+end
+
+local function readable(path)
+    if type(path) ~= "string" or path == "" or type(readfile) ~= "function" then
+        return false
+    end
+
+    if type(isfile) == "function" then
+        local ok, exists = pcall(isfile, path)
+        if not ok or not exists then
+            return false
+        end
+    end
+
+    local ok, data = pcall(readfile, path)
+    return ok and type(data) == "string"
+end
+
+local function buildLoader()
+    if SCRIPT_URL ~= "" then
+        return string.format("loadstring(game:HttpGet(%q))()", SCRIPT_URL)
+    end
+
+    if SCRIPT_FILE ~= "" then
+        if not readable(SCRIPT_FILE) then
+            return nil, "SCRIPT_FILE cannot be read: " .. SCRIPT_FILE
+        end
+        return string.format("loadstring(readfile(%q))()", SCRIPT_FILE)
+    end
+
+    return nil
+end
+
+if QUEUE_ON_TELEPORT then
+    local queueOnTeleport = getQueue()
+
+    if not queueOnTeleport then
+        warn("[Queue on Teleport] This executor has no queue_on_teleport, so it cannot survive a teleport.")
+    else
+        local code, reason = buildLoader()
+
+        if not code then
+            warn("[Queue on Teleport] No self-reload source." .. (reason and (" " .. reason) or ""))
+            warn("[Queue on Teleport] Set SCRIPT_URL to a raw URL, or set SCRIPT_FILE to a workspace path.")
+        else
+            local armed = false
+
+            LocalPlayer.OnTeleport:Connect(function()
+                if armed then
+                    return
+                end
+
+                local ok, err = pcall(queueOnTeleport, code)
+                if ok then
+                    armed = true
+                    print("[Queue on Teleport] queued; will run again after the teleport")
+                else
+                    warn("[Queue on Teleport] failed to queue: " .. tostring(err))
+                end
+            end)
+
+            print("[Queue on Teleport] armed")
+        end
+    end
+end
