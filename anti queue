@@ -1,5 +1,4 @@
 local SCRIPT_URL = ""
-local SCRIPT_FILE = ""
 local QUEUE_ON_TELEPORT = true
 
 local Players = game:GetService("Players")
