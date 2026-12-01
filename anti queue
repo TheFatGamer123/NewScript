@@ -27,13 +27,6 @@ local function getQueue()
         return env.queue_on_teleport
     end
 
-    for _, name in ipairs({ "syn", "fluxus", "krnl", "Krnl", "sw", "scriptware" }) do
-        local lib = env[name]
-        if type(lib) == "table" and type(lib.queue_on_teleport) == "function" then
-            return lib.queue_on_teleport
-        end
-    end
-
     return nil
 end
 
