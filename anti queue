@@ -1,3 +1,16 @@
+local function alreadyRunning()
+    local env = (type(getgenv) == "function" and getgenv()) or _G
+    if env.__ANTI_AFK_QUEUE_RUNNING then
+        return true
+    end
+    env.__ANTI_AFK_QUEUE_RUNNING = true
+    return false
+end
+
+if alreadyRunning() then
+    return
+end
+
 local SCRIPT_URL = "https://raw.githubusercontent.com/TheFatGamer123/NewScript/refs/heads/main/anti%20queue"
 local QUEUE_ON_TELEPORT = true
 
